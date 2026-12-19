@@ -1,0 +1,547 @@
+# ai_gitgen — 내가 고친 코드 설명을 AI가 대신 써주는 도우미
+
+> **AI 기반 Git 커밋/PR 자동 생성기**: `git status` / `git diff` 결과를 Google AI Studio(Gemini) API에 전달해 **커밋 메시지**와 **PR 제목/본문 초안**을 터미널에 출력하는 Python CLI 도구입니다. (AI API 연동 미션 결과물)
+
+## 목차
+
+- [1. 미션 개요](#1-미션-개요)
+  - [1.1 미션 소개](#11-미션-소개)
+  - [1.2 최종 결과물](#12-최종-결과물)
+  - [1.3 과제 목표](#13-과제-목표)
+  - [1.4 기능 요구사항 구현 현황](#14-기능-요구사항-구현-현황)
+  - [1.5 개발 환경 및 제약 사항](#15-개발-환경-및-제약-사항)
+- [2. AI API 연동 및 자동화 흐름](#2-ai-api-연동-및-자동화-흐름)
+  - [2.1 도구 소개](#21-도구-소개)
+  - [2.2 동작 흐름](#22-동작-흐름)
+  - [2.3 주요 기능 및 CLI 옵션](#23-주요-기능-및-cli-옵션)
+- [3. GitHub 리포지토리](#3-github-리포지토리)
+  - [3.1 디렉토리 구조](#31-디렉토리-구조)
+  - [3.2 브랜치/커밋 작업 흐름](#32-브랜치커밋-작업-흐름)
+- [4. 사용 가이드](#4-사용-가이드)
+  - [4.1 설치 및 실행 방법](#41-설치-및-실행-방법)
+  - [4.2 환경변수(API Key) 설정 방법](#42-환경변수api-key-설정-방법)
+  - [4.3 커밋/PR 생성 명령 사용 예시](#43-커밋pr-생성-명령-사용-예시)
+  - [4.4 출력 예시](#44-출력-예시)
+  - [4.5 민감정보 포함 가능성과 대응](#45-민감정보-포함-가능성과-대응)
+  - [4.6 비용/요청 횟수 제한 및 권장 사용법](#46-비용요청-횟수-제한-및-권장-사용법)
+  - [4.7 기타 주의사항](#47-기타-주의사항)
+- [5. 보너스 미션](#5-보너스-미션)
+  - [5.1 실제 리포지토리 PR 적용](#51-실제-리포지토리-pr-적용)
+  - [5.2 커밋/PR 템플릿 커스터마이징](#52-커밋pr-템플릿-커스터마이징)
+  - [5.3 안전 모드 고도화](#53-안전-모드-고도화)
+
+<br>
+
+## 1. 미션 개요
+
+### 1.1 미션 소개
+
+| 항목 | 내용 |
+|---|---|
+| 미션명 | 내가 고친 코드 설명을 AI가 대신 써주는 도우미 만들기 |
+| 한 줄 요약 | Git 변경 사항(`git diff`)을 AI에게 넘겨 의미 있는 커밋 메시지와 PR 설명을 자동으로 만든다 |
+| 핵심 포인트 | 단순한 API 호출이 아니라 **"어떤 입력을 주느냐"**, 즉 프롬프트 설계로 AI 결과물의 품질을 직접 제어하는 것 |
+| 만드는 것 | `commit` / `pr` 명령을 가진 Python CLI (웹 화면 없이 터미널에서 실행) |
+| 사용 기술 | Python 3.10+, Git, REST API(Google AI Studio - Gemini), PyYAML |
+
+<details>
+<summary>AI API 연동이란?</summary>
+
+AI API는 외부 AI 모델의 텍스트 생성 기능을 애플리케이션에서 호출해 쓰는 방식입니다. 입력값을 보내면 AI가 생성한 결과를 돌려주며, 고객 응대 문장 생성·문서 요약·개발 로그 정리 같은 자동화에 활용됩니다. 이 미션에서는 Git 변경 사항을 입력값으로 보내 커밋 메시지와 PR 초안을 받아 옵니다.
+
+</details>
+
+<br>
+
+### 1.2 최종 결과물
+
+| 결과물 | 내용 | 확인 위치 |
+|---|---|---|
+| ① AI API 연동 및 자동화 흐름 동작 확인 | API Key를 환경변수로 설정하고 CLI를 실행하면 git status/diff 수집 → AI 호출 → 변경 요약·커밋 메시지·PR 초안 출력까지 한 번에 동작 | [2. AI API 연동 및 자동화 흐름](#2-ai-api-연동-및-자동화-흐름), [4.4 출력 예시](#44-출력-예시) |
+| ② GitHub 리포지토리 | 소스 코드를 원격 저장소에 push, 커밋 히스토리와 브랜치 작업 흐름 확인 가능 | [3. GitHub 리포지토리](#3-github-리포지토리) |
+| ③ 사용 가이드 문서 (README.md) | 설치, 환경변수 설정, 실행 예시, 결과 예시, 주의사항 | [4. 사용 가이드](#4-사용-가이드) |
+
+<br>
+
+### 1.3 과제 목표
+
+| 학습 목표 | 이 프로젝트에서 확인하는 곳 |
+|---|---|
+| AI API를 REST로 연동하고 요청 구성 · 응답 처리 · 예외 대응 흐름 설명 | `gitgen/ai_client.py`, [4.4 출력 예시](#44-출력-예시) 의 오류 화면 |
+| temperature, max_tokens 등 파라미터가 결과 품질에 주는 영향 설명 | [2.3 주요 기능 및 CLI 옵션](#23-주요-기능-및-cli-옵션) |
+| git status / git diff 실행 결과를 프로그램 입력으로 연결하는 자동화 흐름 설명 | `gitgen/git_utils.py`, [2.2 동작 흐름](#22-동작-흐름) |
+| 커밋/PR 양식과 변경 맥락을 담아 요구사항에 맞는 요약을 만드는 프롬프트 구성 원리 설명 | `gitgen/prompts.py` |
+| 실무 규칙(길이·템플릿·표현 제한)을 만족하도록 결과를 검증하고 다듬는 이유와 방법 설명 | `gitgen/validator.py`, [4.7 기타 주의사항](#47-기타-주의사항) 의 검증 규칙 |
+
+<br>
+
+### 1.4 기능 요구사항 구현 현황
+
+| 기능 요구사항 | 구현 내용 | 구현 위치 |
+|---|---|---|
+| 1) Git 변경 사항 수집 | Git 프로젝트 루트에서 실행, `git status`/`git diff` 수집, 변경 없으면 "변경 사항이 없습니다" 출력 후 종료 | `git_utils.py` |
+| 2) AI API 연동 | 환경변수 API Key, 호출 실패 시 원인 포함 메시지, 모델·temperature·max_tokens CLI 옵션(기본값 제공) | `ai_client.py`, `main.py` |
+| 3) 커밋 메시지 자동 생성 | `commit` 명령, 제목 1줄 필수 + 불릿 본문, 터미널 출력 | `prompts.py`, `main.py` |
+| 4) PR 제목/본문 자동 생성 | `pr` 명령, 제목 1줄 + Why / What / How to Test 섹션(각 섹션 불릿 1개 이상) | `prompts.py`, `validator.py` |
+| 5) 출력 형식 검증 및 다듬기 | 커밋 제목 50자 권장(최대 72자), PR 제목 최대 80자, PR 섹션 검증(후처리 방식), 구분선으로 구획 출력 | `validator.py`, `formatter.py` |
+| 6) 리포지토리 및 문서화 | GitHub push, 이 README (설치·환경변수·사용 예시·출력 예시·주의사항) | `README.md` |
+
+<br>
+
+### 1.5 개발 환경 및 제약 사항
+
+| 구분 | 내용 | 준수 방법 |
+|---|---|---|
+| 개발 환경 | Python 3.10 이상, 터미널 프로그램 | CLI(`argparse`)로 구현 |
+| API Key | 환경변수로만 관리, 하드코딩 금지 | `AI_API_KEY` 환경변수만 사용 |
+| 요청 횟수 | 1회 실행 시 1~2회 이내 권장 | 명령 1회당 API **1회** 호출, 호출 횟수 로그 출력 |
+| Git 연동 범위 | `git status`, `git diff` 로 제한 | 그 외 Git 명령 사용 안 함 |
+| 기능 범위 | 초안 텍스트 출력까지, `git push` · GitHub PR 생성 API 연동 금지 | 구현하지 않음 |
+| 보안 | 민감정보는 프롬프트에 포함하지 않도록 주의, `-safe-mode` 같은 옵션 제공 | `--safe-mode` (마스킹 + 전송 범위 제한) |
+| 검토 | 생성된 문구는 최종 정답이 아니며 검토 후 적용 | 출력 마지막에 안내 문구 표시 |
+
+<br>
+
+<br>
+
+## 2. AI API 연동 및 자동화 흐름
+
+### 2.1 도구 소개
+
+| 항목 | 내용 |
+|---|---|
+| 목적 | Git 변경 사항을 입력으로 받아 커밋 메시지·PR 설명 초안을 자동 생성 |
+| AI API | Google AI Studio (Gemini API), REST 호출(`requests`) |
+| 기본 모델 | `gemini-3.5-flash-lite` (`--model` 로 변경 가능) |
+| 범위 | 초안 **출력까지만** 수행 (`git push`, GitHub PR 생성 API 연동은 구현하지 않음) |
+
+<br>
+
+### 2.2 동작 흐름
+
+```text
+python main.py commit | pr
+  1) 컨벤션 로드 (.ai-gitgen.yml)
+  2) git status / git diff 수집 → 변경 없으면 안내 후 종료
+  3) AI_API_KEY 환경변수 확인 → 없으면 안내 후 종료
+  4) --safe-mode 이면 민감정보 마스킹 + 전송 범위 제한
+  5) 프롬프트 구성 → AI API 1회 호출 (호출 횟수 로그 출력)
+  6) 길이·형식 검증 및 후처리 (재생성 없이 후처리)
+  7) 변경 요약 + 커밋 메시지 / PR 제목·본문을 구획해 출력
+```
+
+<details>
+<summary>단계별 설명 보기</summary>
+
+| 단계 | 담당 파일 | 설명 |
+|---|---|---|
+| 수집 | `gitgen/git_utils.py` | `git status -sb`(변경 파일·브랜치), `git diff` + `git diff --staged`(변경 내용) |
+| 안전 처리 | `gitgen/safe_mode.py` | 정규식 마스킹, 파일/줄 수 제한 |
+| 프롬프트 | `gitgen/prompts.py` | 출력 형식·길이 제한·컨벤션을 시스템 프롬프트에 명시 |
+| 호출 | `gitgen/ai_client.py` | REST 요청, 오류 원인별 메시지 |
+| 검증 | `gitgen/validator.py` | 제목 길이 제한, PR 섹션/불릿 보정 |
+| 출력 | `gitgen/formatter.py` | `[INFO]/[DONE]/[WARN]/[ERROR]`, 구분선 구획 |
+
+</details>
+
+<br>
+
+### 2.3 주요 기능 및 CLI 옵션
+
+| 명령 | 설명 |
+|---|---|
+| `python main.py commit` | 커밋 메시지(제목 1줄 + 불릿 본문) 생성 |
+| `python main.py pr` | PR 제목 + 본문(Why / What / How to Test) 생성 |
+
+| 옵션 | 기본값 | 설명 |
+|---|---|---|
+| `--model` (`-model`) | `gemini-3.5-flash-lite` | 사용할 모델 |
+| `--temperature` (`-temperature`) | `0.3` | 생성 다양성 (0.0 ~ 2.0) |
+| `--max-tokens` (`-max-tokens`) | `2048` | 최대 출력 토큰 수 |
+| `--safe-mode` (`-safe-mode`) | 꺼짐 | 민감정보 마스킹 + 전송 범위 제한 |
+| `--max-files` | 10 | safe-mode 최대 전송 파일 수 |
+| `--max-lines` | 200 | safe-mode 최대 전송 diff 줄 수 |
+| `--convention` | `./.ai-gitgen.yml` | 컨벤션 파일 경로, `none` 이면 미적용 |
+
+<details>
+<summary>temperature / max_tokens 가 결과에 주는 영향</summary>
+
+| 파라미터 | 낮추면 | 높이면 |
+|---|---|---|
+| `temperature` | 같은 입력에 일관되고 보수적인 문장 (커밋/PR 용도에 적합) | 표현이 다양해지지만 형식을 벗어날 가능성 증가 |
+| `max_tokens` | 응답이 짧아지며 너무 작으면 중간에 잘림 (`[WARN]` 안내) | 긴 PR 본문도 가능하지만 비용 증가 |
+
+일부 Gemini 모델은 답변 전에 "생각"하는 데 토큰을 쓰므로 `max_tokens` 가 너무 작으면 응답이 비어 있을 수 있습니다. 이 경우 `--max-tokens` 값을 늘리세요.
+
+</details>
+
+<br>
+
+<br>
+
+## 3. GitHub 리포지토리
+
+### 3.1 디렉토리 구조
+
+```text
+ai_gitgen/
+├── main.py                    # 진입점 (CLI 옵션, commit / pr 실행)
+├── requirements.txt           # requests, PyYAML
+├── .gitignore                 # .env, __pycache__ 등 제외
+├── .ai-gitgen.yml             # 팀 컨벤션 + safe-mode 정책 설정
+├── README.md                  # 사용 가이드
+├── gitgen/
+│   ├── __init__.py
+│   ├── ai_client.py           # AI API(Gemini) 호출, 오류 처리
+│   ├── convention.py          # 컨벤션 로드/검증
+│   ├── formatter.py           # 터미널 출력
+│   ├── git_utils.py           # git status / diff 수집
+│   ├── prompts.py             # 프롬프트 구성
+│   ├── safe_mode.py           # 마스킹 + 전송 제한
+│   └── validator.py           # 길이·형식 검증 / 후처리
+├── tests/
+│   └── test_gitgen.py         # 단위·통합 테스트
+└── docs/
+    ├── bonus1-pr-summary.md
+    ├── bonus2-convention-compare.md
+    └── bonus3-safe-mode-compare.md
+```
+
+<br>
+
+### 3.2 브랜치/커밋 작업 흐름
+
+저장소 주소: <https://github.com/sosohappy79/ai_gitgen.git>
+
+`main` 브랜치(초기 구성)에서 `feature/commit-pr-generator` 브랜치를 만들어 기능 단위로 커밋했습니다.
+
+```bash
+git log --oneline --graph --all        # 커밋 히스토리 확인
+git push -u origin main                # main 브랜치 push
+git push -u origin feature/commit-pr-generator   # 기능 브랜치 push
+# GitHub에서 feature/commit-pr-generator → main Pull Request 생성 후 merge
+```
+
+<details>
+<summary>커밋 단위</summary>
+
+| 순서 | 커밋 내용 |
+|---|---|
+| 1 | 프로젝트 초기 구성 (`.gitignore`, `requirements.txt`) - main |
+| 2 | 터미널 출력 유틸과 Git 변경 사항 수집 |
+| 3 | AI API(Gemini) 연동 및 오류 처리 |
+| 4 | 커밋/PR 프롬프트 설계 및 결과 검증 |
+| 5 | 안전 모드 (마스킹, 전송 범위 제한) |
+| 6 | 팀 컨벤션 설정 파일 지원 |
+| 7 | `commit` / `pr` CLI 명령 |
+| 8 | 테스트 |
+| 9 | README 및 보너스 과제 문서 |
+
+</details>
+
+<br>
+
+<br>
+
+## 4. 사용 가이드
+
+### 4.1 설치 및 실행 방법
+
+```bash
+git clone https://github.com/sosohappy79/ai_gitgen.git
+cd ai_gitgen
+
+python -m venv venv
+source venv/bin/activate          # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+Git이 초기화된 **프로젝트 루트 디렉토리**에서 실행합니다.
+
+```bash
+python main.py commit
+```
+
+> 다른 프로젝트에 적용하려면 그 프로젝트의 루트에서 `python /경로/ai_gitgen/main.py commit` 처럼 실행합니다.
+
+<details>
+<summary>테스트 실행</summary>
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+</details>
+
+<br>
+
+### 4.2 환경변수(API Key) 설정 방법
+
+1. [Google AI Studio](https://aistudio.google.com/apikey) 에서 API 키를 발급합니다.
+2. 발급받은 키를 환경변수 `AI_API_KEY` 로 설정합니다. (코드나 파일에 직접 적지 않습니다.)
+
+| 환경 | 명령 |
+|---|---|
+| macOS / Linux | `export AI_API_KEY="YOUR_KEY"` |
+| Windows PowerShell | `$env:AI_API_KEY="YOUR_KEY"` |
+| Windows CMD | `set AI_API_KEY=YOUR_KEY` |
+
+<details>
+<summary>참고</summary>
+
+- 위 설정은 현재 터미널 창에서만 유효합니다. 새 창에서는 다시 설정하세요.
+- 키를 `.env` 같은 파일에 적었다면 `.gitignore` 로 제외되어 있는지 확인하세요 (이 도구는 `.env` 를 자동으로 읽지 않습니다).
+- API 키는 README, 코드, 커밋, 채팅 등 어디에도 공개하지 마세요. 노출되었다면 즉시 키를 삭제하고 새로 발급받으세요.
+
+</details>
+
+<br>
+
+### 4.3 커밋/PR 생성 명령 사용 예시
+
+```bash
+# 커밋 메시지 생성
+python main.py commit
+
+# PR 제목/본문 초안 생성
+python main.py pr
+
+# 파라미터 변경
+python main.py commit --model gemini-3.5-flash-lite --temperature 0.5 --max-tokens 1500
+
+# 안전 모드 (민감정보 마스킹 + 전송 범위 제한)
+python main.py commit --safe-mode
+python main.py pr --safe-mode --max-files 5 --max-lines 100
+
+# 컨벤션 미적용
+python main.py commit --convention none
+```
+
+<br>
+
+### 4.4 출력 예시
+
+커밋 메시지:
+
+```text
+$ python main.py commit
+[INFO] 컨벤션: 기본값 (.ai-gitgen.yml 없음)
+[INFO] Git status 수집 완료: 3개 파일 변경 감지
+[INFO] Git diff 수집 완료: 27줄
+[INFO] AI API 요청 중...
+[INFO] AI API 호출 횟수: 1회 (실행당 1회 호출)
+[DONE] 커밋 메시지 생성 완료
+
+--- Change Summary ---
+브랜치: master
+변경 파일 3개
+   M README.md
+   M main.py
+   M utils.py
+
+--- Commit Message ---
+feat: Git 변경 사항 기반 커밋 메시지 자동 생성 기능 추가
+
+- git status/diff 결과를 수집해 AI 입력 컨텍스트로 전달하도록 구현
+- API Key 미설정 시 안내 메시지 및 에러 처리 개선
+--------------------------------------------------
+※ 생성된 결과는 최종 정답이 아닙니다. 반드시 검토 후 적용하세요.
+```
+
+PR 초안:
+
+```text
+$ python main.py pr
+[INFO] 컨벤션: 기본값 (.ai-gitgen.yml 없음)
+[INFO] 현재 브랜치: master
+[INFO] Git status 수집 완료: 3개 파일 변경 감지
+[INFO] Git diff 수집 완료: 27줄
+[INFO] AI API 요청 중...
+[INFO] AI API 호출 횟수: 1회 (실행당 1회 호출)
+[DONE] PR 초안 생성 완료
+
+--- Change Summary ---
+브랜치: master
+변경 파일 3개
+   M README.md
+   M main.py
+   M utils.py
+
+--- PR Title ---
+feat: 커밋/PR 자동 생성 기능 추가
+
+--- PR Body ---
+## Why
+- 커밋 메시지와 PR 설명 작성에 시간이 소요되어 자동 생성 도구가 필요했습니다.
+
+## What
+- git status, git diff 결과를 수집해 AI 입력 컨텍스트로 전달하는 로직 추가
+- PR 제목/본문 자동 생성 기능 및 템플릿 적용
+
+## How to Test
+- 환경변수 설정: export AI_API_KEY="YOUR_KEY"
+- PR 초안 생성: python main.py pr
+--------------------------------------------------
+※ 생성된 결과는 최종 정답이 아닙니다. 반드시 검토 후 적용하세요.
+```
+
+<details>
+<summary>변경 사항이 없을 때 / API Key 미설정 / API 호출 실패</summary>
+
+변경 사항이 없을 때:
+
+```text
+$ python main.py commit
+[INFO] 변경 사항이 없습니다. 커밋 메시지를 생성하지 않고 종료합니다.
+```
+
+API Key 미설정:
+
+```text
+$ python main.py commit
+[INFO] Git status 수집 완료: 3개 파일 변경 감지
+[INFO] Git diff 수집 완료: 27줄
+[ERROR] AI_API_KEY 환경변수가 설정되지 않았습니다.
+## 예) export AI_API_KEY="YOUR_KEY"
+```
+
+API 호출 실패 (잘못된 키):
+
+```text
+$ python main.py commit
+[INFO] Git status 수집 완료: 3개 파일 변경 감지
+[INFO] Git diff 수집 완료: 27줄
+[INFO] AI API 요청 중...
+[ERROR] AI API 호출 실패: 인증 실패 (HTTP 400): API Key가 올바른지, 사용 권한이 있는지 확인하세요. API key not valid. Please pass a valid API key.
+```
+
+</details>
+
+> 위 화면은 도구를 실행한 출력 형식입니다. 다만 AI가 생성한 문구(커밋 제목/본문, PR 본문)와 "잘못된 키" 화면은 형식을 보여 주기 위해 응답을 모의한 샘플이며, 실제 결과는 변경 내용에 따라 달라집니다.
+
+<br>
+
+### 4.5 민감정보 포함 가능성과 대응
+
+`git diff` 에는 API Key, 비밀번호, 이메일, 전화번호 같은 민감정보가 포함될 수 있고, 이 내용이 외부 AI API로 전송됩니다.
+
+| 대응 방법 | 설명 | 사용 방법 |
+|---|---|---|
+| 마스킹 | diff 안의 민감정보 패턴을 `[MASKED:이름]` 으로 바꾼 뒤 전송 | `--safe-mode` |
+| 제외 | 전송 파일/줄 수를 제한해 일부만 전송 (기본 10개 파일, 200줄) | `--safe-mode --max-files N --max-lines N` |
+| 사전 차단 | 비밀 파일(`.env` 등)은 커밋 대상에서 제외하고 `.gitignore` 에 등록 | `.gitignore` |
+| 안전 모드 안내 | 실행 시 마스킹 건수와 전송 범위를 로그로 표시 | `[INFO] safe-mode 적용: ...` |
+
+<details>
+<summary>기본 마스킹 대상과 한계</summary>
+
+| 대상 | 예 |
+|---|---|
+| 비밀번호/키 변수에 대입한 문자열 | `API_KEY = "..."`, `password: '...'` |
+| 키 형태 문자열 | `sk-...`, `AKIA...`, `ghp_...`, `Bearer ...` |
+| 개인정보 | 이메일, 휴대전화 번호 |
+| 개인 키 블록 | `-----BEGIN ... PRIVATE KEY-----` |
+
+마스킹은 정규식 기반이라 모든 민감정보를 잡아내지는 못합니다. 민감한 내용이 있다면 전송 전에 직접 확인하세요. 추가 규칙은 `.ai-gitgen.yml` 의 `safe_mode.extra_patterns` 에 정규식으로 넣을 수 있습니다.
+
+</details>
+
+마스킹 결과 예시:
+
+```diff
+-# init
++API_KEY = "sk-DEMOKEY0123456789ABCDEF"
++ADMIN_EMAIL = "admin@example.com"
++PHONE = "010-1234-5678"
++DOCS = "http://intranet.corp.local/wiki"
++STUDENT = "202312345"
+```
+
+```diff
+-# init
++API_KEY = [MASKED:SECRET]
++ADMIN_EMAIL = "[MASKED:EMAIL]"
++PHONE = "[MASKED:PHONE]"
++DOCS = "[MASKED:INTERNAL_URL]"
++STUDENT = "[MASKED:STUDENT_ID]"
+```
+
+<br>
+
+### 4.6 비용/요청 횟수 제한 및 권장 사용법
+
+| 항목 | 내용 |
+|---|---|
+| 요청 횟수 제한 | `commit` / `pr` 명령은 한 번 실행에 AI API를 **1회**만 호출합니다. 호출 횟수는 `[INFO] AI API 호출 횟수: 1회` 로 출력됩니다. |
+| 재생성 없음 | 형식이 어긋나도 다시 호출하지 않고 후처리로 보정해 호출 횟수를 늘리지 않습니다. |
+| 비용에 영향을 주는 요소 | diff 크기(입력 토큰), `--max-tokens`(출력 토큰), 선택한 모델 |
+| 큰 diff 경고 | diff가 1000줄을 넘으면 `--safe-mode` 사용을 권장하는 경고를 출력합니다. |
+| 한도 초과 | 요청 한도(HTTP 429)에 걸리면 안내 메시지를 출력합니다. 잠시 후 다시 실행하세요. |
+
+<details>
+<summary>권장 사용법</summary>
+
+- 변경을 작은 단위로 나누어 커밋 전에 한 번만 실행합니다.
+- 큰 변경은 `--safe-mode` 로 전송 범위를 줄입니다.
+- 같은 변경에서 `--temperature` 만 바꿔 여러 번 실행하는 것은 피합니다 (실행마다 1회씩 호출됩니다).
+- Google AI Studio의 무료 사용량·요금은 모델과 시기에 따라 다르므로 사용 전 확인하세요.
+
+</details>
+
+<br>
+
+### 4.7 기타 주의사항
+
+| 구분 | 내용 |
+|---|---|
+| 검토 필수 | 생성된 커밋/PR 문구는 최종 정답이 아니므로 반드시 읽고 수정한 뒤 적용합니다. |
+| 기능 범위 | `git push`, GitHub PR 자동 생성은 지원하지 않습니다. 출력된 초안을 직접 복사해 사용합니다. |
+| 수집 범위 | `git status`, `git diff` 만 사용합니다. 새로 추가된(untracked) 파일은 diff 내용 없이 파일 목록으로만 전달됩니다. |
+
+<details>
+<summary>길이/형식 검증 규칙</summary>
+
+| 대상 | 규칙 | 위반 시 처리 |
+|---|---|---|
+| 커밋 제목 | 50자 이내 권장, 최대 72자 | 50자 초과 시 `[WARN]`, 72자 초과 시 잘라냄 |
+| PR 제목 | 최대 80자, 1줄 | 초과 시 잘라냄 |
+| PR 본문 | Why / What / How to Test 헤더 필수, 각 섹션 불릿 1개 이상 | 누락 섹션·불릿을 안내 문구로 보정하고 `[WARN]` |
+
+</details>
+
+<br>
+
+<br>
+
+## 5. 보너스 미션
+
+보너스 과제의 구현 코드에는 파일 안에 각주(#)로 표시되어 있습니다.
+
+### 5.1 실제 리포지토리 PR 적용
+
+이전 미션 리포지토리에 이 도구를 적용해 커밋 메시지 1회 + PR 초안 1회를 생성하고 실제 PR 1건을 작성합니다.
+증빙(PR 링크, "AI 초안 → 최종 PR" 변경점 요약)은 [docs/bonus1-pr-summary.md](docs/bonus1-pr-summary.md) 에 기록합니다.
+
+<br>
+
+### 5.2 커밋/PR 템플릿 커스터마이징
+
+| 항목 | 내용 |
+|---|---|
+| 컨벤션 정의 | 커밋 prefix(feat/fix/docs/refactor/test/chore), 스코프 필수 `type(scope): subject`, PR 문체·작성 규칙 |
+| 반영 방법 | `.ai-gitgen.yml` 자동 로드, `--convention PATH`, `--convention none` |
+| 구현 위치 | `gitgen/convention.py`, `gitgen/prompts.py`, `gitgen/validator.py`, `.ai-gitgen.yml` |
+| 증빙 | [docs/bonus2-convention-compare.md](docs/bonus2-convention-compare.md) (컨벤션 문서 + 적용 전/후 비교) |
+
+<br>
+
+### 5.3 안전 모드 고도화
+
+| 항목 | 내용 |
+|---|---|
+| 정책 (숫자 기준) | 최대 **10개 파일**, 최대 **200줄** (`--max-files`, `--max-lines` 또는 설정 파일로 조정) |
+| 마스킹 확장 | 기본 규칙 8종 + `.ai-gitgen.yml` 의 `extra_patterns` 정규식 추가 |
+| 구현 위치 | `gitgen/safe_mode.py`, `main.py`, `.ai-gitgen.yml` |
+| 증빙 | [docs/bonus3-safe-mode-compare.md](docs/bonus3-safe-mode-compare.md) (safe-mode ON/OFF 결과 비교) |
+
+<br>
