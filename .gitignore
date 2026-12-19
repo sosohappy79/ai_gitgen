@@ -1,0 +1,13 @@
+# 비밀 정보
+.env
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# OS / 에디터
+.DS_Store
+.idea/
+.vscode/
