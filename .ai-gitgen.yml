@@ -1,0 +1,31 @@
+# 팀 컨벤션 설정 파일
+# 각주(#)
+#   (#보너스2) 커밋/PR 팀 컨벤션 정의 (commit, pr 섹션)
+#   (#보너스3) 안전 모드 정책 (safe_mode 섹션: 마스킹 규칙 확장, 파일/줄 제한)
+# 실행 시 현재 디렉토리의 .ai-gitgen.yml 을 자동으로 읽습니다.
+# 적용하지 않으려면: python main.py commit --convention none
+
+language: ko
+
+commit:                       # (#보너스2)
+  prefixes: [feat, fix, docs, refactor, test, chore]
+  scope: true                 # 제목 형식: type(scope): subject
+  extra_rules:
+    - "scope 는 변경된 모듈/폴더 이름을 영문 소문자로 작성한다 (예: git, api, readme)."
+    - "제목은 '~추가', '~수정'처럼 명사형으로 끝낸다."
+
+pr:                           # (#보너스2)
+  tone: "~했습니다 체의 정중하고 간결한 문체"
+  extra_rules:
+    - "How to Test 에는 실제로 실행 가능한 명령어를 1개 이상 포함한다."
+    - "Why 는 문제 상황과 목적이 드러나도록 작성한다."
+
+# (#보너스3) 안전 모드 정책 - CLI 옵션(--max-files, --max-lines)이 우선합니다.
+safe_mode:
+  max_files: 10
+  max_lines: 200
+  extra_patterns:
+    - name: INTERNAL_URL
+      regex: 'https?://intranet\.[\w.\-/]+'
+    - name: STUDENT_ID
+      regex: '\b20\d{7}\b'
