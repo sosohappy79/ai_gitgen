@@ -325,25 +325,24 @@ python main.py commit --convention none
 
 ```text
 $ python main.py commit
-[INFO] 컨벤션: 기본값 (.ai-gitgen.yml 없음)
-[INFO] Git status 수집 완료: 3개 파일 변경 감지
-[INFO] Git diff 수집 완료: 27줄
+[INFO] 컨벤션: 파일 적용 (.ai-gitgen.yml)
+[INFO] Git status 수집 완료: 2개 파일 변경 감지
+[INFO] Git diff 수집 완료: 64줄
 [INFO] AI API 요청 중...
 [INFO] AI API 호출 횟수: 1회 (실행당 1회 호출)
 [DONE] 커밋 메시지 생성 완료
 
 --- Change Summary ---
-브랜치: master
-변경 파일 3개
+브랜치: feature/commit-pr-generator
+변경 파일 2개
    M README.md
-   M main.py
-   M utils.py
+   M docs/bonus2-convention-compare.md
 
 --- Commit Message ---
-feat: Git 변경 사항 기반 커밋 메시지 자동 생성 기능 추가
+docs(readme): README 문서 및 비교 가이드 수정
 
-- git status/diff 결과를 수집해 AI 입력 컨텍스트로 전달하도록 구현
-- API Key 미설정 시 안내 메시지 및 에러 처리 개선
+- README.md 예시 출력 및 설명 내용 축소 수정
+- docs/bonus2-convention-compare.md 파일의 컨벤션 비교 결과 업데이트
 --------------------------------------------------
 ※ 생성된 결과는 최종 정답이 아닙니다. 반드시 검토 후 적용하세요.
 ```
@@ -352,35 +351,35 @@ PR 초안:
 
 ```text
 $ python main.py pr
-[INFO] 컨벤션: 기본값 (.ai-gitgen.yml 없음)
-[INFO] 현재 브랜치: master
-[INFO] Git status 수집 완료: 3개 파일 변경 감지
-[INFO] Git diff 수집 완료: 27줄
+[INFO] 컨벤션: 파일 적용 (.ai-gitgen.yml)
+[INFO] 현재 브랜치: feature/commit-pr-generator
+[INFO] Git status 수집 완료: 2개 파일 변경 감지
+[INFO] Git diff 수집 완료: 99줄
 [INFO] AI API 요청 중...
 [INFO] AI API 호출 횟수: 1회 (실행당 1회 호출)
 [DONE] PR 초안 생성 완료
 
 --- Change Summary ---
-브랜치: master
-변경 파일 3개
+브랜치: feature/commit-pr-generator
+변경 파일 2개
    M README.md
-   M main.py
-   M utils.py
+   M docs/bonus2-convention-compare.md
 
 --- PR Title ---
-feat: 커밋/PR 자동 생성 기능 추가
+docs: README 및 컨벤션 비교 가이드 문서 수정
 
 --- PR Body ---
 ## Why
-- 커밋 메시지와 PR 설명 작성에 시간이 소요되어 자동 생성 도구가 필요했습니다.
+- README.md 파일의 기존 상세 내용과 예시 출력을 축소하고 정비할 필요가 있었습니다.
+- 컨벤션 비교 문서(bonus2-convention-compare.md)의 빈 항목을 실제 실행 결과로 채우고자 했습니다.
 
 ## What
-- git status, git diff 결과를 수집해 AI 입력 컨텍스트로 전달하는 로직 추가
-- PR 제목/본문 자동 생성 기능 및 템플릿 적용
+- README.md 내 예시 출력 및 설명 내용을 축소 수정했습니다.
+- docs/bonus2-convention-compare.md 파일의 커밋 제목 및 형식 차이 비교 결과를 업데이트했습니다.
 
 ## How to Test
-- 환경변수 설정: export AI_API_KEY="YOUR_KEY"
-- PR 초안 생성: python main.py pr
+- `git status` 명령을 실행하여 변경된 파일을 확인합니다.
+- `git diff` 명령을 실행하여 문서 수정 내용을 검증합니다.
 --------------------------------------------------
 ※ 생성된 결과는 최종 정답이 아닙니다. 반드시 검토 후 적용하세요.
 ```
