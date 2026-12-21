@@ -221,25 +221,58 @@ git push -u origin main                # main 브랜치 push
 git push -u origin feature/commit-pr-generator   # 기능 브랜치 push
 # GitHub에서 feature/commit-pr-generator → main Pull Request 생성 후 merge
 ```
+#### 1) 커밋 히스토리 확인
+```bash
+$ git log --oneline --graph --all 
+
+* 220c48a (HEAD -> main, origin/main, origin/feature/commit-pr-generator, feature/commit-pr-generator) docs: 보너스 증빙 및 README 출력 예시 반영
+* 2ff7400 fix: Windows에서 임시 폴더 삭제 오류가 나는 테스트 수정
+* 010f9da fix: 최신 Python에서 테스트 탐색이 되도록 tests 패키지 지정
+* b88fdad docs: README 및 보너스 과제 문서 추가
+* b3a243d test: 단위·통합 테스트 추가
+* 355e129 feat: commit / pr CLI 명령 구현
+* 731f35b feat: 팀 컨벤션 설정 파일(.ai-gitgen.yml) 지원 추가
+* b55ab09 feat: 안전 모드(민감정보 마스킹, 전송 범위 제한) 추가
+* ec779f8 feat: 커밋/PR 프롬프트 설계 및 결과 검증 기능 추가
+* f3fa234 feat: Google AI Studio(Gemini) API 연동 및 오류 처리 추가
+* 592189d feat: 터미널 출력 유틸과 Git 변경 사항 수집 기능 추가
+* 9ff886d chore: 프로젝트 초기 구성 (.gitignore, requirements.txt)
+```
+
+**실행 결과 스크린샷 ▼**
+
+  ![실행 결과 스크린샷](./screenshots/11-commit-1.png)
+
+**GitHub 웹사이트 Commits 목록 화면 ▼**
+
+  ![GitHub 웹사이트 스크린샷](./screenshots/11-commit-2.png)
 
 <details>
 <summary>커밋 단위</summary>
 
 | 순서 | 커밋 내용 |
 |---|---|
-| 1 | 프로젝트 초기 구성 (`.gitignore`, `requirements.txt`) - main |
-| 2 | 터미널 출력 유틸과 Git 변경 사항 수집 |
+| 1 | 프로젝트 초기 구성 (.gitignore, requirements.txt) - main |
+| 2 | 터미널 출력 유틸과 Git 변경 사항 수집 기능 추가 |
 | 3 | AI API(Gemini) 연동 및 오류 처리 |
 | 4 | 커밋/PR 프롬프트 설계 및 결과 검증 |
 | 5 | 안전 모드 (마스킹, 전송 범위 제한) |
 | 6 | 팀 컨벤션 설정 파일 지원 |
 | 7 | `commit` / `pr` CLI 명령 |
-| 8 | 테스트 |
+| 8 | 테스트 : 단위·통합 테스트 추가 |
 | 9 | README 및 보너스 과제 문서 |
+| 10 | 최신 Python에서 테스트 탐색이 되도록 tests 패키지 지정 |
+| 11 | Windows에서 임시 폴더 삭제 오류가 나는 테스트 수정 |
+| 12 | 보너스 증빙 및 README 출력 예시 반영 |
 
 </details>
 
 <br>
+
+#### 2) GitHub Branches 목록 및 Merge 상태
+
+![GitHub 웹사이트 스크린샷](./screenshots/12-Branches.png)
+
 
 <br>
 
@@ -252,7 +285,7 @@ git clone https://github.com/sosohappy79/ai_gitgen.git
 cd ai_gitgen
 
 python -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
+source venv/Scripts/activate          # Windows
 pip install -r requirements.txt
 ```
 
@@ -321,102 +354,109 @@ python main.py commit --convention none
 
 ### 4.4 출력 예시
 
-커밋 메시지:
+- **커밋 메시지**:
 
-```text
-$ python main.py commit
-[INFO] 컨벤션: 파일 적용 (.ai-gitgen.yml)
-[INFO] Git status 수집 완료: 2개 파일 변경 감지
-[INFO] Git diff 수집 완료: 64줄
-[INFO] AI API 요청 중...
-[INFO] AI API 호출 횟수: 1회 (실행당 1회 호출)
-[DONE] 커밋 메시지 생성 완료
+  ```text
+  $ python main.py commit
+  [INFO] 컨벤션: 파일 적용 (.ai-gitgen.yml)
+  [INFO] Git status 수집 완료: 2개 파일 변경 감지
+  [INFO] Git diff 수집 완료: 38줄
+  [INFO] AI API 요청 중...
+  [INFO] AI API 호출 횟수: 1회 (실행당 1회 호출)
+  [DONE] 커밋 메시지 생성 완료
 
---- Change Summary ---
-브랜치: feature/commit-pr-generator
-변경 파일 2개
-   M README.md
-   M docs/bonus2-convention-compare.md
+  --- Change Summary ---
+  브랜치: main
+  변경 파일 2개
+    M README.md
+    M docs/bonus1-pr-summary.md
 
---- Commit Message ---
-docs(readme): README 문서 및 비교 가이드 수정
+  --- Commit Message ---
+  docs(docs): 문서 및 README 내용 수정
 
-- README.md 예시 출력 및 설명 내용 축소 수정
-- docs/bonus2-convention-compare.md 파일의 컨벤션 비교 결과 업데이트
---------------------------------------------------
-※ 생성된 결과는 최종 정답이 아닙니다. 반드시 검토 후 적용하세요.
-```
+  - README.md 파일의 도구 실행 화면 관련 설명 문구 삭제
+  - docs/bonus1-pr-summary.md 파일의 PR 링크 및 제목 수정
+  --------------------------------------------------
+  ※ 생성된 결과는 최종 정답이 아닙니다. 반드시 검토 후 적용하세요.
+  ```
 
-PR 초안:
+- **실행 결과 스크린샷**
 
-```text
-$ python main.py pr
-[INFO] 컨벤션: 파일 적용 (.ai-gitgen.yml)
-[INFO] 현재 브랜치: feature/commit-pr-generator
-[INFO] Git status 수집 완료: 2개 파일 변경 감지
-[INFO] Git diff 수집 완료: 99줄
-[INFO] AI API 요청 중...
-[INFO] AI API 호출 횟수: 1회 (실행당 1회 호출)
-[DONE] PR 초안 생성 완료
+  ![프로그램 테스트](./screenshots/01-commit.png)
 
---- Change Summary ---
-브랜치: feature/commit-pr-generator
-변경 파일 2개
-   M README.md
-   M docs/bonus2-convention-compare.md
+<br>
 
---- PR Title ---
-docs: README 및 컨벤션 비교 가이드 문서 수정
+- **PR 초안**:
 
---- PR Body ---
-## Why
-- README.md 파일의 기존 상세 내용과 예시 출력을 축소하고 정비할 필요가 있었습니다.
-- 컨벤션 비교 문서(bonus2-convention-compare.md)의 빈 항목을 실제 실행 결과로 채우고자 했습니다.
+  ```text
+  $ python main.py pr
+  [INFO] 컨벤션: 파일 적용 (.ai-gitgen.yml)
+  [INFO] 현재 브랜치: main
+  [INFO] Git status 수집 완료: 2개 파일 변경 감지
+  [INFO] Git diff 수집 완료: 38줄
+  [INFO] AI API 요청 중...
+  [INFO] AI API 호출 횟수: 1회 (실행당 1회 호출)
+  [DONE] PR 초안 생성 완료
 
-## What
-- README.md 내 예시 출력 및 설명 내용을 축소 수정했습니다.
-- docs/bonus2-convention-compare.md 파일의 커밋 제목 및 형식 차이 비교 결과를 업데이트했습니다.
+  --- Change Summary ---
+  브랜치: main
+  변경 파일 2개
+    M README.md
+    M docs/bonus1-pr-summary.md
 
-## How to Test
-- `git status` 명령을 실행하여 변경된 파일을 확인합니다.
-- `git diff` 명령을 실행하여 문서 수정 내용을 검증합니다.
---------------------------------------------------
-※ 생성된 결과는 최종 정답이 아닙니다. 반드시 검토 후 적용하세요.
-```
+  --- PR Title ---
+  README 및 보너스 PR 요약 문서 수정
 
-<details>
-<summary>변경 사항이 없을 때 / API Key 미설정 / API 호출 실패</summary>
+  --- PR Body ---
+  ## Why
+  - 문서 내 불필요한 안내 문구를 제거하고 보너스 PR 문서의 실제 링크와 형식을 올바르게 갱신하기 위함입니다.
 
-변경 사항이 없을 때:
+  ## What
+  - README.md 파일에서 AI 생성 문구 관련 샘플 설명 주석을 삭제했습니다.
+  - docs/bonus1-pr-summary.md 파일의 임시 PR 링크를 실제 PR 주소로 교체하고 문서 양식을 정돈했습니다.
 
-```text
-$ python main.py commit
-[INFO] 변경 사항이 없습니다. 커밋 메시지를 생성하지 않고 종료합니다.
-```
+  ## How to Test
+  - `git status` 명령을 통해 수정된 파일 목록을 확인합니다.
+  - `git diff` 명령을 통해 변경된 마크다운 문서 내용을 검토합니다.
+  --------------------------------------------------
+  ※ 생성된 결과는 최종 정답이 아닙니다. 반드시 검토 후 적용하세요.
+  ```
 
-API Key 미설정:
+- **실행 결과 스크린샷**
 
-```text
-$ python main.py commit
-[INFO] Git status 수집 완료: 3개 파일 변경 감지
-[INFO] Git diff 수집 완료: 27줄
-[ERROR] AI_API_KEY 환경변수가 설정되지 않았습니다.
-## 예) export AI_API_KEY="YOUR_KEY"
-```
+  ![프로그램 테스트](./screenshots/02-pr.png)
 
-API 호출 실패 (잘못된 키):
+  <details>
+  <summary>변경 사항이 없을 때 / API Key 미설정 / API 호출 실패</summary>
 
-```text
-$ python main.py commit
-[INFO] Git status 수집 완료: 3개 파일 변경 감지
-[INFO] Git diff 수집 완료: 27줄
-[INFO] AI API 요청 중...
-[ERROR] AI API 호출 실패: 인증 실패 (HTTP 400): API Key가 올바른지, 사용 권한이 있는지 확인하세요. API key not valid. Please pass a valid API key.
-```
+  변경 사항이 없을 때:
 
-</details>
+  ```text
+  $ python main.py commit
+  [INFO] 변경 사항이 없습니다. 커밋 메시지를 생성하지 않고 종료합니다.
+  ```
 
-> 위 화면은 도구를 실행한 출력 형식입니다. 다만 AI가 생성한 문구(커밋 제목/본문, PR 본문)와 "잘못된 키" 화면은 형식을 보여 주기 위해 응답을 모의한 샘플이며, 실제 결과는 변경 내용에 따라 달라집니다.
+  API Key 미설정:
+
+  ```text
+  $ python main.py commit
+  [INFO] Git status 수집 완료: 3개 파일 변경 감지
+  [INFO] Git diff 수집 완료: 27줄
+  [ERROR] AI_API_KEY 환경변수가 설정되지 않았습니다.
+  ## 예) export AI_API_KEY="YOUR_KEY"
+  ```
+
+  API 호출 실패 (잘못된 키):
+
+  ```text
+  $ python main.py commit
+  [INFO] Git status 수집 완료: 3개 파일 변경 감지
+  [INFO] Git diff 수집 완료: 27줄
+  [INFO] AI API 요청 중...
+  [ERROR] AI API 호출 실패: 인증 실패 (HTTP 400): API Key가 올바른지, 사용 권한이 있는지 확인하세요. API key not valid. Please pass a valid API key.
+  ```
+
+  </details>
 
 <br>
 
@@ -445,7 +485,9 @@ $ python main.py commit
 
 </details>
 
-마스킹 결과 예시:
+<br>
+
+#### 1) 마스킹 결과 예시
 
 ```diff
 -# init
@@ -464,6 +506,43 @@ $ python main.py commit
 +DOCS = "[MASKED:INTERNAL_URL]"
 +STUDENT = "[MASKED:STUDENT_ID]"
 ```
+
+#### 2) 실제 CLI 실행 로그 예시 (`--safe-mode` 적용)
+`--safe-mode` 옵션을 실행하면 외부 AI API로 diff를 전송하기 직전, 코드/문서 내 민감정보(비밀키, 이메일, 전화번호 등)를 감지하여 `[MASKED:...]` 형태로 자동 치환하고 전송 줄 수를 제한합니다.
+
+```text
+\$ python main.py commit --safe-mode
+[INFO] 컨벤션: 파일 적용 (.ai-gitgen.yml)
+[INFO] Git status 수집 완료: 5개 파일 변경 감지
+[INFO] Git diff 수집 완료: 493줄
+[INFO] safe-mode 적용: 마스킹 13건 (SECRET 4건, EMAIL 2건, PHONE 3건, INTERNAL_URL 2건, STUDENT_ID 2건)
+[INFO] safe-mode 전송 범위: 파일 4/4개, diff 200/493줄
+[INFO] AI API 요청 중...
+[INFO] AI API 호출 횟수: 1회 (실행당 1회 호출)
+[DONE] 커밋 메시지 생성 완료
+
+--- Change Summary ---
+브랜치: main
+변경 파일 5개
+   M README.md
+   M docs/bonus1-pr-summary.md
+   M docs/bonus2-convention-compare.md
+   M docs/bonus3-safe-mode-compare.md
+  ?? screenshots/
+
+--- Commit Message ---
+docs(readme): README 및 보너스 문서 내용 수정
+
+- README.md 파일의 실행 결과 예시 및 스크린샷 설명 추가
+- docs/bonus1-pr-summary.md 및 관련 보너스 문서 내용 갱신
+--------------------------------------------------
+※ 생성된 결과는 최종 정답이 아닙니다. 반드시 검토 후 적용하세요.
+```
+> **실행 결과 요약** : 문서 수정 과정에서 포함된 예시용 키·이메일·전화번호 등 총 13건의 민감정보가 성공적으로 마스킹되었으며, 총 493줄의 diff 중 200줄로 전송량이 자동 제한되어 안전하게 AI 호출이 완료되었습니다.
+
+**실행 결과 스크린샷 ▼**
+![`--safe-mode` 적용](./screenshots/06-safe-mode.png)
+
 
 <br>
 

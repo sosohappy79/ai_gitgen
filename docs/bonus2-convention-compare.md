@@ -89,7 +89,63 @@ python main.py commit --convention none   # 적용 전
 python main.py commit                      # 적용 후 (.ai-gitgen.yml 자동 적용)
 ```
 
-| 구분 | 적용 전 | 적용 후 |
+| 구분 | 적용 전<br> (python main.py commit --convention none) | 적용 후<br> (python main.py commit) |
 |---|---|---|
-| 커밋 제목 | `docs: README.md 내용 정리` | `docs(readme): 목차 및 상세 내용 삭제 후 축소 수정` |
+| 커밋 제목 | `docs: README 및 보너스 문서 내용 업데이트` | `README 및 보너스 문서 수정` |
 | 형식 차이 | scope 미표기 및 일반 커밋 제목 형식 | `.ai-gitgen.yml` 컨벤션이 적용되어 `docs(readme):`와 같이 scope가 추가되고 명사형(`~수정`)으로 종결됨 |
+
+### 1) 컨벤션 미적용 (python main.py commit --convention none)
+```text
+$ python main.py commit --convention none
+[INFO] 컨벤션: 기본값 (컨벤션 파일 미적용)
+[INFO] Git status 수집 완료: 3개 파일 변경 감지
+[INFO] Git diff 수집 완료: 229줄
+[INFO] AI API 요청 중...
+[INFO] AI API 호출 횟수: 1회 (실행당 1회 호출)
+[DONE] 커밋 메시지 생성 완료
+
+--- Change Summary ---
+브랜치: main
+변경 파일 3개
+   M README.md
+   M docs/bonus1-pr-summary.md
+  ?? screenshots/
+
+--- Commit Message ---
+docs: README 및 보너스 문서 내용 업데이트
+
+- README.md 파일 내 도구 실행 예시 및 출력 내용 갱신
+- docs/bonus1-pr-summary.md 파일의 PR 링크 및 문서 양식 수정
+--------------------------------------------------
+※ 생성된 결과는 최종 정답이 아닙니다. 반드시 검토 후 적용하세요.
+```
+
+### 2) 컨벤션 적용 (python main.py commit)
+```text
+\$ python main.py commit
+[INFO] 컨벤션: 파일 적용 (.ai-gitgen.yml)
+[INFO] Git status 수집 완료: 3개 파일 변경 감지
+[INFO] Git diff 수집 완료: 229줄
+[INFO] AI API 요청 중...
+[INFO] AI API 호출 횟수: 1회 (실행당 1회 호출)
+[DONE] 커밋 메시지 생성 완료
+
+--- Change Summary ---
+브랜치: main
+변경 파일 3개
+   M README.md
+   M docs/bonus1-pr-summary.md
+  ?? screenshots/
+
+--- Commit Message ---
+docs(readme): README 및 보너스 문서 수정
+
+- README.md 파일의 도구 실행 화면 예시 및 설명 문구 갱신
+- docs/bonus1-pr-summary.md 파일의 PR 링크 및 내용 수정
+--------------------------------------------------
+※ 생성된 결과는 최종 정답이 아닙니다. 반드시 검토 후 적용하세요.
+```
+
+### 3) 컨벤션 적용&미적용 실행 결과 스크린샷
+
+  ![프로그램 테스트](/screenshots/04-bonus2.png)
