@@ -268,7 +268,7 @@ python main.py commit
 <summary>테스트 실행</summary>
 
 ```bash
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -t . -v
 ```
 
 </details>
