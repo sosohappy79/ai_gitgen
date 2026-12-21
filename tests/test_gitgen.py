@@ -136,7 +136,7 @@ class SafeModeTests(unittest.TestCase):
 
 class RepoCase(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(self.tmp.cleanup)
         self.old = os.getcwd()
         os.chdir(self.tmp.name)
@@ -308,9 +308,12 @@ class CliTests(RepoCase):
         self.assertIn("생략", sent_user_text(post))
 
     def test_not_git_root(self):
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
             os.chdir(d)
-            rc, out, err, post = self.run_cli(["commit"])
+            try:
+                rc, out, err, post = self.run_cli(["commit"])
+            finally:
+                os.chdir(self.tmp.name)  # Windows: 현재 폴더는 삭제할 수 없으므로 먼저 이동
         self.assertEqual(rc, 1)
         self.assertIn("Git 프로젝트 루트", err)
         post.assert_not_called()
