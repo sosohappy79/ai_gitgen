@@ -1,6 +1,9 @@
 # ai_gitgen — 내가 고친 코드 설명을 AI가 대신 써주는 도우미
 
 > **AI 기반 Git 커밋/PR 자동 생성기**: `git status` / `git diff` 결과를 Google AI Studio(Gemini) API에 전달해 **커밋 메시지**와 **PR 제목/본문 초안**을 터미널에 출력하는 Python CLI 도구입니다. (AI API 연동 미션 결과물)
+- `git status` → 범위 파악 : 커밋/PR 초안을 만들 대상 파일이 있는지, 수정(modified)·추가(untracked)·스테이징 상태가 어떤지 확인합니다.
+
+- `git diff` → 내용 파악 : 실제 변경된 라인을 AI에게 넘겨 "왜·무엇을 바꿨는지" 문장을 만들 재료로 씁니다. (--safe-mode를 켜면 이 diff 안의 민감정보를 마스킹하거나 줄 수를 제한합니다.)
 
 ## 목차
 
@@ -242,7 +245,7 @@ ai_gitgen/
 
 ### 3.2 브랜치/커밋 작업 흐름
 
-저장소 주소: <https://github.com/sosohappy79/ai_gitgen.git>
+저장소 주소 : <https://github.com/sosohappy79/ai_gitgen.git>
 
 `main` 브랜치(초기 구성)에서 `feature/commit-pr-generator` 브랜치를 만들어 기능 단위로 커밋했습니다.
 
@@ -312,13 +315,89 @@ $ git log --oneline --graph --all
 ### 4.1 설치 및 실행 방법
 
 ```bash
-git clone https://github.com/sosohappy79/ai_gitgen.git
-cd ai_gitgen
+git clone https://github.com/sosohappy79/ai_gitgen.git #저장소 다운로드
+cd ai_gitgen #폴더(루트) 진입
 
-python -m venv venv
-source venv/Scripts/activate          # Windows
-pip install -r requirements.txt
+python -m venv venv                   #프로젝트 전용 파이썬 가상환경(venv) 생성
+source venv/Scripts/activate          #Windows용 / 가상환경 활성화
+pip install -r requirements.txt       #필수 라이브러리 설치 
+
+python -m unittest discover -s tests -t . -v    # 파이썬 기본 테스트 프레임워크 실행
 ```
+<details>
+<summary>테스트 실행 결과 출력값 </summary>
+
+```bash
+python -m unittest discover -s tests -t . -v
+```
+폴더 안에 만들어 둔 자동 검증 코드들을 한꺼번에 찾아 실행해, 내 프로그램의 핵심 규칙이 잘 작동하는지 검사하는 작업으로 <br> 외부 AI API를 호출하지 않고도, 규칙 기반 로직이 망가지지 않았는지 확인합니다.
+
+- `python -m unittest` : 파이썬 기본 테스트 프레임워크를 실행합니다.
+
+- `discover -s tests -t .`: 프로젝트 루트(.)를 기준으로 tests 폴더 안의 테스트 파일들을 자동으로 찾아 실행합니다.
+
+- `-v` : 어떤 테스트가 통과했는지·실패했는지 상세 로그를 출력합니다.
+
+- 확인 목적 : API 키가 없어도 검증(validator), 마스킹, 컨벤션, 파싱 로직이 깨지지 않았는지 먼저 확인합니다.
+
+<br>
+
+| 테스트 클래스 | 개수 | 주로 확인하는 것 |
+| :--- | :---: | :--- |
+| `CliTests` | 16개 | 커밋/PR 성공 흐름, API 키 누락·API 오류 처리, 잘못된 옵션 값, `--safe-mode` 옵션 제한 및 비밀값 마스킹 여부, 컨벤션 파일/불량 컨벤션, 제목 자르기, `max_tokens` 경고 등 |
+| `GitUtilsTests` | 4개 | Git 저장소가 아닌 경로, 깨끗한 저장소, 수정/스테이징된 변경 사항, untracked 파일만 있는 상태 판별 |
+| `SafeModeTests` | 5개 | 시크릿 마스킹, 파일·줄 수 제한, 소량 변경 시 미절삭, 추가 패턴, 잘못된 정규식 처리 |
+| `ValidatorTests` | 9개 | 커밋 제목 50자 경고·긴 제목 절단·접두사 검사, 본문 불릿 변환 및 코드 펜스 제거, PR 제목/헤더 변형·누락 섹션 보정·빈 응답 처리 |
+
+<br>
+
+```bash
+$ python -m unittest discover -s tests -t . -v
+test_api_errors (tests.test_gitgen.CliTests.test_api_errors) ... ok
+test_bad_convention (tests.test_gitgen.CliTests.test_bad_convention) ... ok
+test_commit_success (tests.test_gitgen.CliTests.test_commit_success) ... ok
+test_convention_file (tests.test_gitgen.CliTests.test_convention_file) ... ok
+test_invalid_option_values (tests.test_gitgen.CliTests.test_invalid_option_values) ... ok
+test_long_title_is_trimmed_in_output (tests.test_gitgen.CliTests.test_long_title_is_trimmed_in_output) ... ok
+test_max_tokens_stop_warns (tests.test_gitgen.CliTests.test_max_tokens_stop_warns) ... ok
+test_missing_key (tests.test_gitgen.CliTests.test_missing_key) ... ok
+test_no_changes (tests.test_gitgen.CliTests.test_no_changes) ... ok
+test_not_git_root (tests.test_gitgen.CliTests.test_not_git_root) ... ok
+test_options_passed_to_api (tests.test_gitgen.CliTests.test_options_passed_to_api) ... ok
+test_pr_success (tests.test_gitgen.CliTests.test_pr_success) ... ok
+test_safe_mode_limits_options (tests.test_gitgen.CliTests.test_safe_mode_limits_options) ... ok
+test_safe_mode_masks_secret (tests.test_gitgen.CliTests.test_safe_mode_masks_secret) ... ok
+test_single_dash_options_and_defaults (tests.test_gitgen.CliTests.test_single_dash_options_and_defaults) ... ok
+test_without_safe_mode_sends_raw (tests.test_gitgen.CliTests.test_without_safe_mode_sends_raw) ... ok
+test_clean_repo (tests.test_gitgen.GitUtilsTests.test_clean_repo) ... ok
+test_modified_and_staged (tests.test_gitgen.GitUtilsTests.test_modified_and_staged) ... ok
+test_not_a_repo (tests.test_gitgen.GitUtilsTests.test_not_a_repo) ... ok
+test_untracked_only (tests.test_gitgen.GitUtilsTests.test_untracked_only) ... ok
+test_bad_regex (tests.test_gitgen.SafeModeTests.test_bad_regex) ... ok
+test_extra_pattern (tests.test_gitgen.SafeModeTests.test_extra_pattern) ... ok
+test_file_and_line_limits (tests.test_gitgen.SafeModeTests.test_file_and_line_limits) ... ok
+test_masking (tests.test_gitgen.SafeModeTests.test_masking) ... ok
+test_no_truncation_when_small (tests.test_gitgen.SafeModeTests.test_no_truncation_when_small) ... ok
+test_commit_body_converted_to_bullets_and_fence_removed (tests.test_gitgen.ValidatorTests.test_commit_body_converted_to_bullets_and_fence_removed) ... ok
+test_commit_long_title_truncated (tests.test_gitgen.ValidatorTests.test_commit_long_title_truncated) ... ok
+test_commit_title_over_50_warns (tests.test_gitgen.ValidatorTests.test_commit_title_over_50_warns) ... ok
+test_commit_title_prefix_checks (tests.test_gitgen.ValidatorTests.test_commit_title_prefix_checks) ... ok
+test_empty_response (tests.test_gitgen.ValidatorTests.test_empty_response) ... ok
+test_pr_full (tests.test_gitgen.ValidatorTests.test_pr_full) ... ok
+test_pr_header_variants_and_long_title (tests.test_gitgen.ValidatorTests.test_pr_header_variants_and_long_title) ... ok
+test_pr_missing_sections_repaired (tests.test_gitgen.ValidatorTests.test_pr_missing_sections_repaired) ... ok
+test_pr_without_title (tests.test_gitgen.ValidatorTests.test_pr_without_title) ... ok
+
+----------------------------------------------------------------------
+Ran 34 tests in 9.265s
+
+OK
+```
+
+
+</details>
+
+<br>
 
 Git이 초기화된 **프로젝트 루트 디렉토리**에서 실행합니다.
 
@@ -328,16 +407,8 @@ python main.py commit
 
 > 다른 프로젝트에 적용하려면 그 프로젝트의 루트에서 `python /경로/ai_gitgen/main.py commit` 처럼 실행합니다.
 
-<details>
-<summary>테스트 실행</summary>
 
-```bash
-python -m unittest discover -s tests -t . -v
-```
 
-</details>
-
-<br>
 
 ### 4.2 환경변수(API Key) 설정 방법
 
@@ -380,6 +451,46 @@ python main.py pr --safe-mode --max-files 5 --max-lines 100
 # 컨벤션 미적용
 python main.py commit --convention none
 ```
+<details>
+<summary>참고</summary>
+
+- **파라미터 변경**
+  ```bash
+  python main.py commit --model gemini-3.5-flash-lite --temperature 0.5 --max-tokens 1500
+  ```
+  
+  | 부분 | 뜻 |
+  |---|---|
+  | `python main.py commit` | 커밋 메시지 생성 명령 |
+  | `--model gemini-3.5-flash-lite` | 사용할 AI 모델 지정 (기본값과 같음) |
+  | `--temperature 0.5` | 표현의 다양성 0.5 (기본값 0.3보다 조금 더 자유롭게 작성) |
+  | `--max-tokens 1500` | 답변 길이 상한 1500토큰 (기본값 2048) |
+
+
+- **안전 모드** : 
+`--safe-mode` 를 붙여 실행하면 AI에게 보내기 직전에 자동으로 민감한 값을 [MASKED:이름]으로 바꿉니다. 사용자가 일일이 가릴 필요는 없습니다.
+
+  ```bash
+  python main.py commit --safe-mode
+  ```
+
+  - 내 파일은 바뀌지 않습니다. 가려지는 것은 AI에게 보내는 복사본뿐입니다.
+  - `--safe-mode`를 붙여야만 동작합니다. 안 붙이면 원문이 그대로 전송됩니다.
+
+  ```bash
+  python main.py pr --safe-mode --max-files 5 --max-lines 100
+  ```
+  | 부분 | 뜻 |
+  |---|---|
+  | `python main.py pr` | PR 제목/본문 초안 생성 명령 |
+  | `--safe-mode` | 민감정보 마스킹 + 전송량 제한 적용 |
+  | `--max-files 5` | AI에게 보낼 파일을 최대 5개로 제한 (기본 10개) |
+  | `--max-lines 100` | AI에게 보낼 diff를 최대 100줄로 제한 (기본 200줄) |
+
+  > `--max-files`, `--max-lines` 는 `--safe-mode` 와 함께 쓸 때만 적용됩니다.
+
+</details>
+
 
 <br>
 
